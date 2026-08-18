@@ -1,0 +1,374 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap');
+
+* { box-sizing: border-box; }
+
+.stage {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: #121110;
+  color: #EDE8DE;
+  padding: 2.5rem 1.5rem 3rem;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.ticket-head {
+  text-align: center;
+  border-bottom: 1px dashed #4A443A;
+  padding-bottom: 1.75rem;
+  margin-bottom: 1.75rem;
+  position: relative;
+}
+
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  color: #C9A227;
+  margin: 0 0 10px;
+}
+
+.headline {
+  font-family: 'Zen Old Mincho', serif;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.35;
+  margin: 0 0 8px;
+  color: #F6F1E6;
+}
+
+.sub {
+  font-size: 13px;
+  color: #A39C8C;
+  margin: 0;
+}
+
+.tally {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-top: 18px;
+  font-size: 12px;
+  color: #8C8577;
+}
+
+.tally b {
+  color: #E6B93A;
+  font-size: 16px;
+  font-weight: 700;
+  display: block;
+  font-family: 'Zen Old Mincho', serif;
+}
+
+.setlist { list-style: none; margin: 0; padding: 0; }
+
+.row {
+  display: grid;
+  grid-template-columns: 34px 1fr 64px;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 6px;
+  border-bottom: 1px solid #262219;
+  cursor: pointer;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+
+.row:hover { background: #1B1814; }
+
+.row.picked {
+  background: #241B12;
+}
+
+.num {
+  font-family: 'Zen Old Mincho', serif;
+  font-size: 20px;
+  color: #6E6858;
+  text-align: center;
+}
+
+.row.picked .num { color: #E6B93A; }
+
+.title {
+  font-family: 'Zen Old Mincho', serif;
+  font-size: 17px;
+  font-weight: 500;
+  color: #F1EADB;
+  margin: 0 0 3px;
+}
+
+.credit {
+  font-size: 11.5px;
+  color: #857E6E;
+  letter-spacing: 0.02em;
+}
+
+.bar-track {
+  height: 4px;
+  background: #2A251D;
+  border-radius: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: #B3122A;
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+.row.picked .bar-fill { background: #E6B93A; }
+
+.pct {
+  text-align: right;
+  font-family: 'Zen Old Mincho', serif;
+  font-size: 15px;
+  color: #C9C2B2;
+}
+
+.count {
+  font-size: 10.5px;
+  color: #6E6858;
+  text-align: right;
+  margin-top: 2px;
+}
+
+.hint {
+  text-align: center;
+  font-size: 12px;
+  color: #6E6858;
+  margin-top: 1.75rem;
+}
+
+.hint span { color: #E6B93A; }
+
+.hint.warn { color: #E24B4A; }
+
+.lang-switch {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 1.25rem;
+}
+
+.lang-btn {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 11.5px;
+  color: #8C8577;
+  background: transparent;
+  border: 1px solid #3A342A;
+  border-radius: 4px;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+
+.lang-btn.active {
+  color: #E6B93A;
+  border-color: #7A5E1B;
+}
+</style>
+
+<div class="stage">
+  <div class="lang-switch" id="lang-switch"></div>
+
+  <div class="ticket-head">
+    <p class="eyebrow">L'Arc~en~Ciel 35th Anniversary</p>
+    <h1 class="headline" id="headline"></h1>
+    <p class="sub" id="sub"></p>
+    <div class="tally">
+      <div><b id="total-votes">0</b><span id="total-label"></span></div>
+      <div><b id="my-pick">-</b><span id="my-label"></span></div>
+    </div>
+  </div>
+
+  <ul class="setlist" id="setlist"></ul>
+
+  <p class="hint" id="hint"></p>
+</div>
+
+<script>
+const SONGS = [
+  { id: 's1', title: 'Brilliant Years', lyric: 'hyde', comp: 'hyde' },
+  { id: 's2', title: 'あなたのために', lyric: 'hyde', comp: 'ken' },
+  { id: 's3', title: "I'm so happy", lyric: 'hyde', comp: 'hyde' },
+  { id: 's4', title: 'さようなら', lyric: 'hyde', comp: 'hyde' },
+  { id: 's5', title: '賽は投げられた', lyric: 'hyde', comp: 'ken' },
+  { id: 's6', title: 'THE GHOST IN MY ROOM', lyric: 'hyde', comp: 'hyde' },
+  { id: 's7', title: 'metropolis', lyric: 'hyde', comp: 'ken' },
+  { id: 's8', title: 'Peeping Tom', lyric: 'hyde', comp: 'hyde' },
+  { id: 's9', title: 'a swell in the sun', lyric: 'hyde', comp: 'yukihiro' },
+  { id: 's10', title: '花葬 -1014 mix-', lyric: 'hyde', comp: 'ken' },
+  { id: 's11', title: 'hole', lyric: '-', comp: 'yukihiro' },
+  { id: 's12', title: 'get out from the shell', lyric: 'hyde', comp: 'yukihiro' }
+];
+
+const VOTES_KEY = 'larc35_setlist_votes';
+const MYVOTE_KEY = 'larc35_setlist_myvote_v2';
+const MAX_PICKS = 3;
+
+const LANGS = {
+  kr: {
+    label: '한국어',
+    headline: "35주년 콘서트에서<br>듣고 싶은 B-side LIVE",
+    sub: '곡을 눌러서 투표해 주세요 · 최대 3곡까지 선택 가능',
+    totalLabel: '총 투표수',
+    myLabel: '내 선택',
+    hint: '최대 <span>3곡</span> 선택 가능 · 같은 곡을 다시 누르면 선택이 취소돼요',
+    limitWarn: '이미 3곡을 선택하셨어요. 다른 곡을 빼고 다시 눌러주세요.',
+    word: '작사', music: '작곡', votesUnit: '표', none: '-'
+  },
+  jp: {
+    label: '日本語',
+    headline: '35周年コンサートで<br>聴きたいB-side LIVE',
+    sub: '曲をタップして投票してください · 最大3曲まで選択可能',
+    totalLabel: '総投票数',
+    myLabel: '選んだ曲',
+    hint: '最大<span>3曲</span>まで選択可能 · 同じ曲をもう一度押すと選択解除されます',
+    limitWarn: 'すでに3曲選択済みです。他の曲を外してから選んでください。',
+    word: 'Word', music: 'Music', votesUnit: '票', none: '-'
+  },
+  en: {
+    label: 'English',
+    headline: 'B-sides you want to hear<br>at the 35th anniversary live',
+    sub: 'Tap a song to vote · choose up to 3',
+    totalLabel: 'Total votes',
+    myLabel: 'Your picks',
+    hint: 'Choose up to <span>3 songs</span> · tap again to remove a pick',
+    limitWarn: "You've already picked 3 songs. Remove one to add another.",
+    word: 'Word', music: 'Music', votesUnit: ' votes', none: '-'
+  }
+};
+
+let currentLang = 'kr';
+let votes = {};
+SONGS.forEach(s => votes[s.id] = 0);
+let myVotes = [];
+
+const listEl = document.getElementById('setlist');
+const totalEl = document.getElementById('total-votes');
+const myPickEl = document.getElementById('my-pick');
+const headlineEl = document.getElementById('headline');
+const subEl = document.getElementById('sub');
+const totalLabelEl = document.getElementById('total-label');
+const myLabelEl = document.getElementById('my-label');
+const hintEl = document.getElementById('hint');
+const langSwitchEl = document.getElementById('lang-switch');
+
+function renderLangSwitch() {
+  langSwitchEl.innerHTML = '';
+  Object.keys(LANGS).forEach(code => {
+    const btn = document.createElement('button');
+    btn.className = 'lang-btn' + (code === currentLang ? ' active' : '');
+    btn.textContent = LANGS[code].label;
+    btn.addEventListener('click', () => {
+      currentLang = code;
+      renderLangSwitch();
+      renderText();
+      render();
+    });
+    langSwitchEl.appendChild(btn);
+  });
+}
+
+function renderText() {
+  const t = LANGS[currentLang];
+  headlineEl.innerHTML = t.headline;
+  subEl.textContent = t.sub;
+  totalLabelEl.textContent = t.totalLabel;
+  myLabelEl.textContent = t.myLabel;
+  hintEl.className = 'hint';
+  hintEl.innerHTML = t.hint;
+}
+
+function showLimitWarning() {
+  const t = LANGS[currentLang];
+  hintEl.className = 'hint warn';
+  hintEl.textContent = t.limitWarn;
+  setTimeout(() => {
+    hintEl.className = 'hint';
+    hintEl.innerHTML = t.hint;
+  }, 2000);
+}
+
+function render() {
+  const t = LANGS[currentLang];
+  const total = Object.values(votes).reduce((a, b) => a + b, 0);
+  totalEl.textContent = total.toLocaleString();
+  const picked = SONGS.filter(s => myVotes.includes(s.id)).map(s => s.title);
+  myPickEl.textContent = picked.length ? picked.join(' · ') : t.none;
+
+  listEl.innerHTML = '';
+  SONGS.forEach((song, i) => {
+    const count = votes[song.id] || 0;
+    const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+    const isPicked = myVotes.includes(song.id);
+    const li = document.createElement('li');
+    li.className = 'row' + (isPicked ? ' picked' : '');
+    li.innerHTML = `
+      <div class="num">${String(i + 1).padStart(2, '0')}</div>
+      <div>
+        <p class="title">${song.title}</p>
+        <p class="credit">${t.word} ${song.lyric} · ${t.music} ${song.comp}</p>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div>
+        <div class="pct">${pct}%</div>
+        <div class="count">${count}${t.votesUnit}</div>
+      </div>
+    `;
+    li.addEventListener('click', () => castVote(song.id));
+    listEl.appendChild(li);
+  });
+}
+
+async function loadState() {
+  try {
+    const result = await window.storage.get(VOTES_KEY, true);
+    if (result && result.value) {
+      const parsed = JSON.parse(result.value);
+      SONGS.forEach(s => { votes[s.id] = parsed[s.id] || 0; });
+    }
+  } catch (e) {}
+
+  try {
+    const mine = await window.storage.get(MYVOTE_KEY, false);
+    if (mine && mine.value) {
+      myVotes = JSON.parse(mine.value);
+    }
+  } catch (e) {}
+
+  renderLangSwitch();
+  renderText();
+  render();
+}
+
+async function castVote(songId) {
+  if (myVotes.includes(songId)) {
+    votes[songId] = Math.max(0, (votes[songId] || 0) - 1);
+    myVotes = myVotes.filter(id => id !== songId);
+  } else {
+    if (myVotes.length >= MAX_PICKS) {
+      showLimitWarning();
+      return;
+    }
+    votes[songId] = (votes[songId] || 0) + 1;
+    myVotes.push(songId);
+  }
+
+  render();
+
+  try {
+    await window.storage.set(VOTES_KEY, JSON.stringify(votes), true);
+  } catch (e) {}
+
+  try {
+    if (myVotes.length) {
+      await window.storage.set(MYVOTE_KEY, JSON.stringify(myVotes), false);
+    } else {
+      await window.storage.delete(MYVOTE_KEY, false);
+    }
+  } catch (e) {}
+}
+
+loadState();
+</script>
