@@ -202,9 +202,37 @@ const SONGS = [
   { id: 's12', title: 'get out from the shell', lyric: 'hyde', comp: 'yukihiro' }
 ];
 
-const VOTES_KEY = 'larc35_setlist_votes';
-const MYVOTE_KEY = 'larc35_setlist_myvote_v2';
+const COUNTER_API = 'https://countapi.mileshilliard.com/api/v1';
+const COUNTER_NAMESPACE = 'larc35_coupling_hn87_';
+const MYVOTE_KEY = 'larc35_setlist_myvote_v3';
 const MAX_PICKS = 3;
+
+async function getCount(songId) {
+  try {
+    const res = await fetch(`${COUNTER_API}/get/${COUNTER_NAMESPACE}${songId}`);
+    if (!res.ok) return 0;
+    const data = await res.json();
+    return typeof data.value === 'number' ? data.value : 0;
+  } catch (e) { return 0; }
+}
+
+async function hitCount(songId) {
+  try {
+    const res = await fetch(`${COUNTER_API}/hit/${COUNTER_NAMESPACE}${songId}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data.value === 'number' ? data.value : null;
+  } catch (e) { return null; }
+}
+
+async function setCount(songId, value) {
+  try {
+    const res = await fetch(`${COUNTER_API}/set/${COUNTER_NAMESPACE}${songId}?value=${value}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data.value === 'number' ? data.value : null;
+  } catch (e) { return null; }
+}
 
 const LANGS = {
   kr: {
@@ -323,18 +351,13 @@ function render() {
 
 async function loadState() {
   try {
-    const result = await window.storage.get(VOTES_KEY, true);
-    if (result && result.value) {
-      const parsed = JSON.parse(result.value);
-      SONGS.forEach(s => { votes[s.id] = parsed[s.id] || 0; });
-    }
+    const results = await Promise.all(SONGS.map(s => getCount(s.id)));
+    SONGS.forEach((s, i) => { votes[s.id] = results[i] || 0; });
   } catch (e) {}
 
   try {
-    const mine = await window.storage.get(MYVOTE_KEY, false);
-    if (mine && mine.value) {
-      myVotes = JSON.parse(mine.value);
-    }
+    const saved = localStorage.getItem(MYVOTE_KEY);
+    if (saved) myVotes = JSON.parse(saved);
   } catch (e) {}
 
   renderLangSwitch();
@@ -344,28 +367,31 @@ async function loadState() {
 
 async function castVote(songId) {
   if (myVotes.includes(songId)) {
-    votes[songId] = Math.max(0, (votes[songId] || 0) - 1);
     myVotes = myVotes.filter(id => id !== songId);
+    const newVal = Math.max(0, (votes[songId] || 0) - 1);
+    votes[songId] = newVal;
+    render();
+    setCount(songId, newVal);
   } else {
     if (myVotes.length >= MAX_PICKS) {
       showLimitWarning();
       return;
     }
-    votes[songId] = (votes[songId] || 0) + 1;
     myVotes.push(songId);
+    votes[songId] = (votes[songId] || 0) + 1;
+    render();
+    const confirmed = await hitCount(songId);
+    if (confirmed !== null) {
+      votes[songId] = confirmed;
+      render();
+    }
   }
-
-  render();
-
-  try {
-    await window.storage.set(VOTES_KEY, JSON.stringify(votes), true);
-  } catch (e) {}
 
   try {
     if (myVotes.length) {
-      await window.storage.set(MYVOTE_KEY, JSON.stringify(myVotes), false);
+      localStorage.setItem(MYVOTE_KEY, JSON.stringify(myVotes));
     } else {
-      await window.storage.delete(MYVOTE_KEY, false);
+      localStorage.removeItem(MYVOTE_KEY);
     }
   } catch (e) {}
 }
